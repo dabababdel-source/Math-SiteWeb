@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ninja des Fractions - Le Défi du Dojo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Press+Start+2P&family=Yuji+Mai&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Fredoka', cursive, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+    }
+    .font-kanji {
+      font-family: 'Yuji Mai', serif;
+    }
+    .fraction {
+      display: inline-flex;
+      flex-direction: column;
+      vertical-align: middle;
+      text-align: center;
+      padding: 0 4px;
+      line-height: 1.1;
+    }
+    .fraction-top {
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 2px;
+      font-weight: 700;
+    }
+    .fraction-bottom {
+      padding-top: 2px;
+      font-weight: 700;
+    }
+    @keyframes slash-anim {
+      0% { opacity: 0; transform: scale(0.6) rotate(-25deg); }
+      50% { opacity: 1; transform: scale(1.2) rotate(15deg); }
+      100% { opacity: 0; transform: scale(1.4) rotate(45deg); }
+    }
+    .slash-effect {
+      animation: slash-anim 0.35s ease-out forwards;
+    }
+    @keyframes shake-screen {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-4px, 3px); }
+      40% { transform: translate(4px, -3px); }
+      60% { transform: translate(-3px, -2px); }
+      80% { transform: translate(3px, 2px); }
+    }
+    .screen-shake {
+      animation: shake-screen 0.4s ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-amber-500 selection:text-white">
+
+  <header class="bg-slate-900/90 backdrop-blur border-b border-amber-500/30 sticky top-0 z-40 px-3 py-2">
+    <div class="max-w-5xl mx-auto flex items-center justify-between">
+      <div class="flex items-center space-x-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 flex items-center justify-center text-xl shadow-lg shadow-amber-500/20">
+          🥋
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-wide text-amber-300 flex items-center gap-1.5">
+            <span>Ninja des Fractions</span>
+            <span class="text-[10px] font-pixel text-rose-400 bg-rose-950/80 px-1.5 py-0.5 rounded border border-rose-800">3ÈME</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Le tournoi martial des 4 Gardiens de ceintures</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <!-- Current Belt Pill -->
+        <div class="flex items-center space-x-1.5 bg-slate-800/90 px-3 py-1 rounded-full border border-slate-700">
+          <span id="playerBeltDot" class="w-3.5 h-3.5 rounded-full bg-slate-100 border border-slate-400"></span>
+          <span id="playerBeltLabel" class="text-xs font-bold text-amber-200 uppercase tracking-wider">Blanche</span>
+        </div>
+        <!-- Sound Toggle -->
+        <button id="btnSound" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 transition active:scale-95 text-xs">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto p-3 sm:p-4 flex-grow w-full flex flex-col justify-center">
+
+    <!-- VIEW 1: MAP / LEVEL SELECTION -->
+    <div id="viewMap" class="space-y-4">
+      <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-amber-500/30 rounded-3xl p-5 sm:p-6 text-center relative overflow-hidden shadow-2xl">
+        <div class="relative z-10 max-w-xl mx-auto">
+          <span class="text-xs uppercase font-pixel tracking-widest text-amber-400 bg-amber-950/60 px-2.5 py-1 rounded-full border border-amber-800 inline-block mb-2">
+            Tournoi du Temple
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">
+            La Voie de la Maîtrise
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Chaque Gardien mettra à l'épreuve ton calcul mental lors d'un duel en <strong class="text-amber-400">10 vagues</strong>. Réalise au moins <strong class="text-emerald-400">8 frappes parfaites</strong> pour trancher la ceinture supérieure !
+          </p>
+        </div>
+        <div class="absolute -right-6 -bottom-6 text-8xl opacity-10 font-kanji select-none">武士道</div>
+      </div>
+
+      <!-- Level Cards Grid -->
+      <div id="levelsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- Injected via JavaScript -->
+      </div>
+
+      <!-- Golden Rule Banner -->
+      <div class="bg-amber-950/40 border border-amber-500/40 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">📜</span>
+          <div class="text-xs">
+            <span class="font-bold text-amber-300">Règle de fer du Dojo :</span>
+            <span class="text-slate-300 ml-1">La réponse doit être une fraction <strong>irréductible</strong>.</span>
+          </div>
+        </div>
+        <button onclick="openRulesModal()" class="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-xl text-xs font-bold transition whitespace-nowrap">
+          Parchemins d'aide
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 2: ARENA BATTLE -->
+    <div id="viewArena" class="hidden flex flex-col gap-3">
+
+      <!-- Combat Top Bar -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex items-center justify-between text-xs">
+        <button onclick="quitToMenu()" class="text-slate-400 hover:text-rose-400 flex items-center gap-1 font-bold transition">
+          ◀ Abandonner
+        </button>
+        <div class="flex items-center gap-2">
+          <span id="arenaGuardianName" class="font-pixel text-[10px] text-amber-400 uppercase">Gardien Jaune</span>
+          <span class="text-slate-500">•</span>
+          <span id="roundCounter" class="font-bold text-slate-200">Vague 1 / 10</span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700 font-bold">
+          <span>🎯 Score:</span>
+          <span id="arenaScore" class="text-emerald-400 font-pixel text-xs">0</span>
+          <span class="text-slate-500">/ 10</span>
+        </div>
+      </div>
+
+      <!-- Battle Canvas Display -->
+      <div class="relative bg-slate-900 rounded-3xl border border-slate-800 overflow-hidden shadow-2xl flex flex-col items-center">
+        <canvas id="battleCanvas" width="640" height="220" class="w-full h-44 sm:h-52 block"></canvas>
+
+        <!-- Slash Overlay Layer -->
+        <div id="slashLayer" class="absolute inset-0 pointer-events-none flex items-center justify-center hidden">
+          <div class="text-6xl sm:text-7xl slash-effect filter drop-shadow-[0_0_15px_rgba(251,191,36,0.8)]">⚔️</div>
+        </div>
+
+        <!-- Problem Banner in Arena -->
+        <div class="w-full bg-slate-950/90 border-t border-slate-800 p-3 sm:p-4 text-center">
+          <div class="flex items-center justify-between max-w-md mx-auto mb-2">
+            <span id="arenaProblemBadge" class="text-[10px] font-pixel text-amber-400 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800">
+              OPERATIONS
+            </span>
+            <span class="text-[11px] text-slate-400">Entre ta réponse irréductible</span>
+          </div>
+
+          <!-- Problem Expression -->
+          <div id="arenaProblemEquation" class="text-2xl sm:text-3xl text-amber-300 font-bold flex items-center justify-center gap-2 flex-wrap min-h-[56px]">
+            <!-- Injected question -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Player Attack Console -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-3 sm:p-4 shadow-xl">
+        <form id="combatForm" onsubmit="submitAttack(event)" class="max-w-md mx-auto">
+          
+          <div class="flex items-center justify-center gap-3 mb-3">
+            <span class="text-xl font-bold text-slate-500">=</span>
+            
+            <!-- Fraction Input Unit -->
+            <div class="flex flex-col items-center w-36">
+              <input type="text" id="inputNumerator" placeholder="Num." inputmode="none" readonly
+                class="w-full text-center text-xl font-bold bg-slate-950 border-2 border-amber-500/50 focus:border-amber-400 text-white rounded-xl py-1.5 transition outline-none cursor-pointer shadow-inner"
+                onclick="setActiveInput('num')">
+              <div class="w-full h-1 bg-amber-400 my-1 rounded-full shadow-[0_0_8px_rgba(251,191,36,0.6)]"></div>
+              <input type="text" id="inputDenominator" placeholder="Dén." inputmode="none" readonly
+                class="w-full text-center text-xl font-bold bg-slate-950 border-2 border-slate-700 focus:border-amber-400 text-white rounded-xl py-1.5 transition outline-none cursor-pointer shadow-inner"
+                onclick="setActiveInput('den')">
+            </div>
+
+            <!-- Attack Validate Action -->
+            <button type="submit" id="btnStrike" class="h-20 px-5 bg-gradient-to-b from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 active:scale-95 text-slate-950 font-bold rounded-2xl shadow-lg shadow-amber-500/20 text-base flex flex-col items-center justify-center gap-1 transition">
+              <span class="text-xl">💥</span>
+              <span class="font-pixel text-[10px]">FRAPPER</span>
+            </button>
+          </div>
+
+          <!-- Virtual Numpad for seamless Mobile & Desktop Play -->
+          <div class="grid grid-cols-6 gap-1.5 max-w-sm mx-auto text-sm font-bold">
+            <button type="button" onclick="padKey('1')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:bg-amber-600 active:text-white transition">1</button>
+            <button type="button" onclick="padKey('2')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:bg-amber-600 active:text-white transition">2</button>
+            <button type="button" onclick="padKey('3')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:bg-amber-600 active:text-white transition">3</button>
+            <button type="button" onclick="padKey('4')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:bg-amber-600 active:text-white transition">4</button>
+            <button type="button" onclick="padKey('5')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:bg-amber-600 active:text-white transition">5</button>
+            <button type="button" onclick="padBackspace()" class="py-2.5 rounded-xl bg-rose-950/60 text-rose-300 border border-rose-900 active:bg-rose-800 transition">⌫</button>
+
+            <button type="button" onclick="padKey('6')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:bg-amber-600 active:text-white transition">6</button>
+            <button type="button" onclick="padKey('7')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:bg-amber-600 active:text-white transition">7</button>
+            <button type="button" onclick="padKey('8')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:bg-amber-600 active:text-white transition">8</button>
+            <button type="button" onclick="padKey('9')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:bg-amber-600 active:text-white transition">9</button>
+            <button type="button" onclick="padKey('0')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:bg-amber-600 active:text-white transition">0</button>
+            <button type="button" onclick="padKey('-')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:bg-amber-600 active:text-white transition" title="Signe moins (négatif)">−</button>
+          </div>
+
+          <!-- Helper action buttons -->
+          <div class="mt-2.5 flex items-center justify-between text-xs text-slate-400">
+            <button type="button" onclick="toggleScratchpad()" class="hover:text-amber-300 flex items-center gap-1">
+              📝 <span id="scratchToggleText">Brouillon de calcul</span>
+            </button>
+            <span class="text-[11px] text-slate-500">Navigation : [Tab] ou clic</span>
+            <button type="button" onclick="clearBothInputs()" class="hover:text-rose-400">
+              Vider tout
+            </button>
+          </div>
+        </form>
+
+        <!-- Virtual Scratchpad Draw Area -->
+        <div id="scratchContainer" class="hidden mt-3 pt-3 border-t border-slate-800">
+          <div class="flex justify-between items-center mb-1.5 text-xs text-slate-400">
+            <span>Ardoise ninja (pose tes calculs au doigt ou à la souris) :</span>
+            <button type="button" onclick="eraseScratchpad()" class="text-rose-400 hover:underline">Effacer l'ardoise</button>
+          </div>
+          <canvas id="scratchCanvas" class="w-full h-32 bg-slate-950 border border-slate-800 rounded-2xl cursor-crosshair touch-none"></canvas>
+        </div>
+      </div>
+
+      <!-- Attack Feedback Modal / Banner -->
+      <div id="combatFeedback" class="hidden bg-slate-900 border rounded-2xl p-4 text-left transition-all shadow-2xl">
+        <div class="flex items-start justify-between gap-3 mb-2">
+          <div class="flex items-center gap-2">
+            <span id="feedbackIcon" class="text-2xl"></span>
+            <h4 id="feedbackTitle" class="font-bold text-base"></h4>
+          </div>
+          <button id="btnNextWave" onclick="advanceNextWave()" class="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold rounded-xl text-xs font-pixel shadow-md transition">
+            SUIVANT ➔
+          </button>
+        </div>
+        <div id="feedbackDetails" class="text-xs text-slate-300 space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: VICTORY / DEFEAT CEREMONY -->
+    <div id="viewOutcome" class="hidden">
+      <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-amber-500/30 rounded-3xl p-6 sm:p-8 text-center max-w-lg mx-auto shadow-2xl">
+        <div id="outcomeEmblem" class="w-20 h-20 mx-auto mb-4 rounded-3xl flex items-center justify-center text-4xl shadow-lg">
+          🥋
+        </div>
+
+        <h3 id="outcomeTitle" class="text-2xl sm:text-3xl font-bold mb-1">
+          Victoire du Dojo !
+        </h3>
+        <p id="outcomeSubtitle" class="text-xs sm:text-sm text-slate-400 mb-5">
+          Tu as affronté vaillamment les 10 épreuves.
+        </p>
+
+        <!-- Big Score Pill -->
+        <div class="inline-flex items-baseline justify-center bg-slate-950 border border-slate-800 px-6 py-2.5 rounded-2xl mb-5">
+          <span id="outcomeScoreVal" class="text-4xl font-pixel text-amber-400">9</span>
+          <span class="text-xl text-slate-500 font-pixel ml-2">/ 10</span>
+        </div>
+
+        <!-- Belt Award Card -->
+        <div id="outcomeBeltCard" class="border rounded-2xl p-4 mb-6 text-left flex items-center gap-3.5">
+          <!-- Dynamic Belt announcement -->
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+          <button onclick="returnToMap()" class="px-5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs transition">
+            Choisir un Maître
+          </button>
+          <button id="btnRetryLevel" onclick="retryCurrentLevel()" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs transition">
+            Retenter le combat
+          </button>
+          <button id="btnAdvanceLevel" onclick="advanceToNextLevel()" class="hidden px-5 py-3 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold rounded-xl text-xs font-pixel transition shadow-lg">
+            DÉFI SUIVANT ➔
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Rules & Formulas Modal -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-amber-500/40 rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950">
+        <h3 class="font-bold text-base text-amber-300 flex items-center gap-2">
+          📜 Parchemins des Fractions (Cycle 4 / 3e)
+        </h3>
+        <button onclick="closeRulesModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm font-bold">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs text-slate-300">
+        <!-- Rule 1 -->
+        <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
+          <h4 class="font-bold text-amber-400 mb-1">1. Additions & Soustractions</h4>
+          <p class="text-slate-400 mb-2">Obligation d'avoir le même dénominateur ! Si différents, on cherche un multiple commun :</p>
+          <div class="flex items-center gap-2 font-bold text-amber-200">
+            <span class="fraction"><span class="fraction-top">1</span><span class="fraction-bottom">2</span></span>
+            <span>+</span>
+            <span class="fraction"><span class="fraction-top">1</span><span class="fraction-bottom">3</span></span>
+            <span>=</span>
+            <span class="fraction"><span class="fraction-top">3</span><span class="fraction-bottom">6</span></span>
+            <span>+</span>
+            <span class="fraction"><span class="fraction-top">2</span><span class="fraction-bottom">6</span></span>
+            <span>=</span>
+            <span class="fraction"><span class="fraction-top">5</span><span class="fraction-bottom">6</span></span>
+          </div>
+        </div>
+
+        <!-- Rule 2 -->
+        <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
+          <h4 class="font-bold text-amber-400 mb-1">2. Multiplication</h4>
+          <p class="text-slate-400 mb-2">On multiplie numérateurs entre eux et dénominateurs entre eux (aucun dénominateur commun requis) :</p>
+          <div class="flex items-center gap-2 font-bold text-amber-200">
+            <span class="fraction"><span class="fraction-top">2</span><span class="fraction-bottom">5</span></span>
+            <span>×</span>
+            <span class="fraction"><span class="fraction-top">3</span><span class="fraction-bottom">7</span></span>
+            <span>=</span>
+            <span class="fraction"><span class="fraction-top">2 × 3</span><span class="fraction-bottom">5 × 7</span></span>
+            <span>=</span>
+            <span class="fraction"><span class="fraction-top">6</span><span class="fraction-bottom">35</span></span>
+          </div>
+        </div>
+
+        <!-- Rule 3 -->
+        <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
+          <h4 class="font-bold text-amber-400 mb-1">3. Division de fractions</h4>
+          <p class="text-slate-400 mb-2">Diviser par une fraction, c'est <strong>multiplier par son inverse</strong> :</p>
+          <div class="flex items-center gap-2 font-bold text-amber-200">
+            <span class="fraction"><span class="fraction-top">3</span><span class="fraction-bottom">4</span></span>
+            <span>÷</span>
+            <span class="fraction"><span class="fraction-top">5</span><span class="fraction-bottom">7</span></span>
+            <span>=</span>
+            <span class="fraction"><span class="fraction-top">3</span><span class="fraction-bottom">4</span></span>
+            <span>×</span>
+            <span class="fraction"><span class="fraction-top">7</span><span class="fraction-bottom">5</span></span>
+            <span>=</span>
+            <span class="fraction"><span class="fraction-top">21</span><span class="fraction-bottom">20</span></span>
+          </div>
+        </div>
+
+        <!-- Rule 4 -->
+        <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
+          <h4 class="font-bold text-amber-400 mb-1">4. Priorités Opératoires (Niveau 3e)</h4>
+          <p class="text-slate-400">1. Calculs entre parenthèses d'abord.<br>2. Multiplications et divisions ensuite.<br>3. Additions et soustractions en dernier.</p>
+        </div>
+      </div>
+
+      <div class="p-3 border-t border-slate-800 bg-slate-950 flex justify-end">
+        <button onclick="closeRulesModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition">
+          Fermer le parchemin
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-slate-950 border-t border-slate-900 py-2.5 text-center text-[11px] text-slate-500">
+    🥋 Dojo des Fractions • Jeu Vidéo Pédagogique Mathématiques 3e / Cycle 4
+  </footer>
+
+  <script>
+    /* Audio Synthesizer via Web Audio API */
+    class RetroSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+      }
+      beep(freq, dur = 0.1, type = 'sine', vol = 0.1) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          g.gain.setValueAtTime(vol, this.ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + dur);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + dur);
+        } catch(e) {}
+      }
+      slash() {
+        this.beep(880, 0.08, 'sawtooth', 0.15);
+        setTimeout(() => this.beep(440, 0.12, 'sawtooth', 0.1), 40);
+      }
+      hit() {
+        this.beep(150, 0.15, 'triangle', 0.2);
+      }
+      correct() {
+        this.beep(523.25, 0.1, 'square', 0.1); // C5
+        setTimeout(() => this.beep(659.25, 0.12, 'square', 0.1), 80); // E5
+        setTimeout(() => this.beep(783.99, 0.2, 'square', 0.1), 160); // G5
+      }
+      wrong() {
+        this.beep(240, 0.15, 'sawtooth', 0.12);
+        setTimeout(() => this.beep(170, 0.25, 'sawtooth', 0.12), 120);
+      }
+      victory() {
+        const notes = [440, 554, 659, 880];
+        notes.forEach((f, i) => {
+          setTimeout(() => this.beep(f, 0.2, 'triangle', 0.15), i * 130);
+        });
+      }
+    }
+    const audio = new RetroSoundEngine();
+
+    /* Mathematical Fractions & Helper Logic */
+    function gcd(a, b) {
+      a = Math.abs(a);
+      b = Math.abs(b);
+      while (b) {
+        let t = b;
+        b = a % b;
+        a = t;
+      }
+      return a || 1;
+    }
+
+    function lcm(a, b) {
+      return (!a || !b) ? 0 : Math.abs((a * b) / gcd(a, b));
+    }
+
+    class Frac {
+      constructor(n, d = 1) {
+        if (d === 0) throw new Error("Dénominateur nul !");
+        const s = (d < 0) ? -1 : 1;
+        this.n = n * s;
+        this.d = Math.abs(d);
+      }
+      simplify() {
+        const g = gcd(this.n, this.d);
+        return new Frac(this.n / g, this.d / g);
+      }
+      isIrreducible() {
+        return gcd(this.n, this.d) === 1 && this.d > 0;
+      }
+      equals(o) {
+        return (this.n * o.d) === (this.d * o.n);
+      }
+      add(o) { return new Frac(this.n * o.d + o.n * this.d, this.d * o.d).simplify(); }
+      sub(o) { return new Frac(this.n * o.d - o.n * this.d, this.d * o.d).simplify(); }
+      mul(o) { return new Frac(this.n * o.n, this.d * o.d).simplify(); }
+      div(o) { return new Frac(this.n * o.d, this.d * o.n).simplify(); }
+      toHTML() {
+        return `
+          <span class="fraction">
+            <span class="fraction-top">${this.n}</span>
+            <span class="fraction-bottom">${this.d}</span>
+          </span>
+        `;
+      }
+    }
+
+    function rand(min, max, noZero = true) {
+      let v = 0;
+      do {
+        v = Math.floor(Math.random() * (max - min + 1)) + min;
+      } while (noZero && v === 0);
+      return v;
+    }
+
+    function fracSpan(num, den) {
+      return `
+        <span class="fraction">
+          <span class="fraction-top">${num}</span>
+          <span class="fraction-bottom">${den}</span>
+        </span>
+      `;
+    }
+
+    const BELTS = [
+      { id: 'white', name: 'Ceinture Blanche', color: '#f8fafc', border: '#cbd5e1', guardian: 'Apprenti', icon: '🥋' },
+      { id: 'yellow', name: 'Ceinture Jaune', color: '#facc15', border: '#eab308', guardian: 'Maître Tanuki (Terre)', icon: '🦝' },
+      { id: 'green', name: 'Ceinture Verte', color: '#4ade80', border: '#22c55e', guardian: 'Maître Kappa (Eau)', icon: '🐢' },
+      { id: 'brown', name: 'Ceinture Marron', color: '#b45309', border: '#78350f', guardian: 'Maître Kitsune (Feu)', icon: '🦊' },
+      { id: 'black', name: 'Ceinture Noire', color: '#0f172a', border: '#38bdf8', guardian: 'Grand Shihan (Ombre)', icon: '🥷' }
+    ];
+
+    const LEVELS = [
+      {
+        level: 1,
+        title: "Dojo de la Terre",
+        subtitle: "Ceinture Blanche ➔ Ceinture Jaune",
+        desc: "Additions et soustractions de fractions de même dénominateur (opérandes non entiers).",
+        targetBelt: 1,
+        guardianName: "Maître Tanuki",
+        guardianColor: "#eab308",
+        avatar: "🦝"
+      },
+      {
+        level: 2,
+        title: "Dojo des Rivières",
+        subtitle: "Ceinture Jaune ➔ Ceinture Verte",
+        desc: "Dénominateur multiple de l'autre et multiplication de deux fractions.",
+        targetBelt: 2,
+        guardianName: "Maître Kappa",
+        guardianColor: "#22c55e",
+        avatar: "🐢"
+      },
+      {
+        level: 3,
+        title: "Dojo des Flammes",
+        subtitle: "Ceinture Verte ➔ Ceinture Marron",
+        desc: "Dénominateurs distincts quelconques et division par l'inverse.",
+        targetBelt: 3,
+        guardianName: "Maître Kitsune",
+        guardianColor: "#b45309",
+        avatar: "🦊"
+      },
+      {
+        level: 4,
+        title: "Sanctuaire de l'Ombre",
+        subtitle: "Ceinture Marron ➔ Ceinture Noire (Niveau 3e)",
+        desc: "Priorités opératoires mixtes, parenthèses et nombres relatifs négatifs.",
+        targetBelt: 4,
+        guardianName: "Grand Shihan",
+        guardianColor: "#38bdf8",
+        avatar: "🥷"
+      }
+    ];
+
+    function isNonIntegerFrac(f) {
+      return f && f.d > 1 && (f.n % f.d !== 0);
+    }
+
+    function createNonIntegerFrac(minN, maxN, minD, maxD, allowNegative = false) {
+      let tries = 0;
+      while (tries < 100) {
+        tries++;
+        const d = rand(minD, maxD);
+        let n = rand(minN, maxN);
+        if (allowNegative && Math.random() < 0.35) n = -n;
+        if (n !== 0 && n % d !== 0) {
+          return new Frac(n, d);
+        }
+      }
+      return new Frac(2, 3);
+    }
+
+    function generateQuestion(level) {
+      let q;
+      let tries = 0;
+      do {
+        switch (level) {
+          case 1: q = genLevel1(); break;
+          case 2: q = genLevel2(); break;
+          case 3: q = genLevel3(); break;
+          case 4: q = genLevel4(); break;
+          default: q = genLevel1();
+        }
+        tries++;
+      } while (
+        tries < 80 && (
+          !q ||
+          !isNonIntegerFrac(q.expected) ||
+          (q.operands && !q.operands.every(isNonIntegerFrac))
+        )
+      );
+      return q;
+    }
+
+    function genLevel1() {
+      // Uniquement additions/soustractions avec même dénominateur et opérandes strictement non entiers
+      const d = rand(3, 11);
+      const op = Math.random() < 0.5 ? '+' : '-';
+      let n1 = rand(1, 9);
+      while (n1 % d === 0) n1 = rand(1, 9);
+
+      let n2 = rand(1, 9);
+      while (n2 % d === 0 || (op === '-' && n2 >= n1)) {
+        n2 = rand(1, op === '-' ? Math.max(1, n1 - 1) : 9);
+      }
+
+      const f1 = new Frac(n1, d);
+      const f2 = new Frac(n2, d);
+      const res = (op === '+') ? f1.add(f2) : f1.sub(f2);
+      if (!isNonIntegerFrac(res)) return null;
+
+      const sumVal = (op === '+') ? n1 + n2 : n1 - n2;
+      return {
+        topic: "Même dénominateur",
+        operands: [f1, f2],
+        htmlEquation: `${f1.toHTML()} <span class="mx-2 text-white font-normal">${op}</span> ${f2.toHTML()}`,
+        expected: res,
+        explanation: `
+          <p><strong>Règle :</strong> Les dénominateurs sont identiques (<strong>${d}</strong>). On additionne/soustrait les numérateurs et on conserve le dénominateur :</p>
+          <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center gap-2 text-amber-300 font-bold my-1">
+            ${f1.toHTML()} <span>${op}</span> ${f2.toHTML()}
+            <span>=</span>
+            ${fracSpan(`${n1} ${op} ${n2}`, d)}
+            <span>=</span>
+            ${fracSpan(sumVal, d)}
+          </div>
+          ${(res.n !== sumVal || res.d !== d) ? `<p class="text-amber-400">Fraction irréductible : <strong>${res.toHTML()}</strong>.</p>` : ''}
+        `
+      };
+    }
+
+    function genLevel2() {
+      const mode = Math.random() < 0.5 ? 'multiple_den' : 'frac_mul';
+      if (mode === 'multiple_den') {
+        const d1 = rand(2, 5);
+        const factor = rand(2, 4);
+        const d2 = d1 * factor;
+        const op = Math.random() < 0.5 ? '+' : '-';
+
+        let n1 = rand(1, 5);
+        while (n1 % d1 === 0) n1 = rand(1, 5);
+
+        let n2 = rand(1, 7);
+        while (n2 % d2 === 0) n2 = rand(1, 7);
+
+        const firstSmall = Math.random() < 0.5;
+        let fa = firstSmall ? new Frac(n1, d1) : new Frac(n2, d2);
+        let fb = firstSmall ? new Frac(n2, d2) : new Frac(n1, d1);
+
+        let res = (op === '+') ? fa.add(fb) : fa.sub(fb);
+        if (op === '-' && res.n <= 0) {
+          const t = fa; fa = fb; fb = t;
+          res = fa.sub(fb);
+        }
+        if (!isNonIntegerFrac(res) || !isNonIntegerFrac(fa) || !isNonIntegerFrac(fb)) return null;
+
+        return {
+          topic: "Dénominateur multiple",
+          operands: [fa, fb],
+          htmlEquation: `${fa.toHTML()} <span class="mx-2 text-white font-normal">${op}</span> ${fb.toHTML()}`,
+          expected: res,
+          explanation: `
+            <p><strong>Méthode :</strong> ${d2} est un multiple de ${d1} (${d1} × ${factor} = ${d2}). On convertit au dénominateur commun <strong>${d2}</strong> puis on calcule.</p>
+            <p class="text-amber-400 font-bold mt-1">Forme irréductible finale : ${res.toHTML()}</p>
+          `
+        };
+      } else {
+        const f1 = createNonIntegerFrac(1, 5, 2, 6);
+        const f2 = createNonIntegerFrac(1, 5, 2, 6);
+        const res = f1.mul(f2);
+        if (!isNonIntegerFrac(res) || !isNonIntegerFrac(f1) || !isNonIntegerFrac(f2)) return null;
+
+        return {
+          topic: "Produit de fractions",
+          operands: [f1, f2],
+          htmlEquation: `${f1.toHTML()} <span class="mx-2 text-white font-normal">×</span> ${f2.toHTML()}`,
+          expected: res,
+          explanation: `
+            <p><strong>Règle :</strong> On multiplie les numérateurs entre eux et les dénominateurs entre eux :</p>
+            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center gap-2 text-amber-300 font-bold my-1">
+              ${f1.toHTML()} <span>×</span> ${f2.toHTML()}
+              <span>=</span>
+              ${fracSpan(`${f1.n} × ${f2.n}`, `${f1.d} × ${f2.d}`)}
+              <span>=</span>
+              ${fracSpan(f1.n * f2.n, f1.d * f2.d)}
+            </div>
+            <p class="text-amber-400 font-bold">Fraction irréductible : ${res.toHTML()}</p>
+          `
+        };
+      }
+    }
+
+    function genLevel3() {
+      const mode = Math.random() < 0.5 ? 'distinct_add' : 'frac_div';
+      if (mode === 'distinct_add') {
+        const d1 = rand(2, 6);
+        let d2 = rand(2, 6);
+        while (d2 === d1) d2 = rand(2, 7);
+
+        let n1 = rand(1, 5);
+        while (n1 % d1 === 0) n1 = rand(1, 5);
+
+        let n2 = rand(1, 5);
+        while (n2 % d2 === 0) n2 = rand(1, 5);
+
+        const op = Math.random() < 0.5 ? '+' : '-';
+        let f1 = new Frac(n1, d1);
+        let f2 = new Frac(n2, d2);
+        let res = (op === '+') ? f1.add(f2) : f1.sub(f2);
+
+        if (op === '-' && res.n <= 0) {
+          const t = f1; f1 = f2; f2 = t;
+          res = f1.sub(f2);
+        }
+        if (!isNonIntegerFrac(res) || !isNonIntegerFrac(f1) || !isNonIntegerFrac(f2)) return null;
+
+        const targetDen = lcm(f1.d, f2.d);
+        return {
+          topic: "Dénominateurs quelconques",
+          operands: [f1, f2],
+          htmlEquation: `${f1.toHTML()} <span class="mx-2 text-white font-normal">${op}</span> ${f2.toHTML()}`,
+          expected: res,
+          explanation: `
+            <p><strong>Méthode :</strong> On cherche le plus petit dénominateur commun (PPCM) : <strong>${targetDen}</strong>.</p>
+            <p class="text-amber-400 font-bold mt-1">Résultat irréductible : ${res.toHTML()}</p>
+          `
+        };
+      } else {
+        const f1 = createNonIntegerFrac(1, 5, 2, 6);
+        const f2 = createNonIntegerFrac(1, 5, 2, 6);
+
+        // Assure également que l'inverse f2.d / f2.n ne donne pas un entier
+        if (f2.d % f2.n === 0) return null;
+
+        const res = f1.div(f2);
+        if (!isNonIntegerFrac(res) || !isNonIntegerFrac(f1) || !isNonIntegerFrac(f2)) return null;
+
+        return {
+          topic: "Division de fractions",
+          operands: [f1, f2],
+          htmlEquation: `${f1.toHTML()} <span class="mx-2 text-white font-normal">÷</span> ${f2.toHTML()}`,
+          expected: res,
+          explanation: `
+            <p><strong>Règle essentielle :</strong> Diviser par une fraction revient à multiplier par son <em>inverse</em> :</p>
+            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center gap-2 text-amber-300 font-bold my-1">
+              ${f1.toHTML()} <span>÷</span> ${f2.toHTML()}
+              <span>=</span>
+              ${f1.toHTML()} <span>×</span> ${fracSpan(f2.d, f2.n)}
+            </div>
+            <p class="text-amber-400 font-bold">Fraction irréductible finale : ${res.toHTML()}</p>
+          `
+        };
+      }
+    }
+
+    function genLevel4() {
+      const mode = Math.random() < 0.55 ? 'priorities' : 'parentheses';
+      if (mode === 'priorities') {
+        const op = Math.random() < 0.5 ? '+' : '-';
+        const f1 = createNonIntegerFrac(1, 4, 2, 5, true);
+        const f2 = createNonIntegerFrac(1, 3, 2, 5);
+        const f3 = createNonIntegerFrac(1, 3, 2, 5);
+
+        const prod = f2.mul(f3);
+        const res = (op === '+') ? f1.add(prod) : f1.sub(prod);
+
+        if (!isNonIntegerFrac(f1) || !isNonIntegerFrac(f2) || !isNonIntegerFrac(f3) || !isNonIntegerFrac(prod) || !isNonIntegerFrac(res)) {
+          return null;
+        }
+
+        return {
+          topic: "Priorités opératoires (3e)",
+          operands: [f1, f2, f3],
+          htmlEquation: `${f1.toHTML()} <span class="mx-2 text-white font-normal">${op}</span> ${f2.toHTML()} <span class="mx-2 text-white font-normal">×</span> ${f3.toHTML()}`,
+          expected: res,
+          explanation: `
+            <p><strong>Priorité opératoire :</strong> La multiplication est prioritaire sur l'addition/soustraction.</p>
+            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 space-y-1 text-amber-300 font-bold my-1">
+              <div>1. Produit prioritaire : ${f2.toHTML()} × ${f3.toHTML()} = ${prod.toHTML()}</div>
+              <div>2. Calcul final : ${f1.toHTML()} ${op} ${prod.toHTML()}</div>
+            </div>
+            <p class="text-amber-400 font-bold">Résultat irréductible : ${res.toHTML()}</p>
+          `
+        };
+      } else {
+        const f1 = createNonIntegerFrac(1, 4, 2, 4, true);
+        const f2 = createNonIntegerFrac(1, 3, 2, 4);
+        const f3 = createNonIntegerFrac(1, 3, 2, 4);
+
+        const diff = f1.sub(f2);
+        const res = diff.mul(f3);
+
+        if (!isNonIntegerFrac(f1) || !isNonIntegerFrac(f2) || !isNonIntegerFrac(f3) || !isNonIntegerFrac(diff) || !isNonIntegerFrac(res)) {
+          return null;
+        }
+
+        return {
+          topic: "Parenthèses & Relatifs (3e)",
+          operands: [f1, f2, f3],
+          htmlEquation: `<span class="text-2xl font-light text-slate-400">(</span>${f1.toHTML()} <span class="mx-1 text-white font-normal">-</span> ${f2.toHTML()}<span class="text-2xl font-light text-slate-400">)</span> <span class="mx-2 text-white font-normal">×</span> ${f3.toHTML()}`,
+          expected: res,
+          explanation: `
+            <p><strong>Priorité :</strong> On effectue d'abord le calcul entre parenthèses.</p>
+            <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 space-y-1 text-amber-300 font-bold my-1">
+              <div>1. Parenthèses : ${f1.toHTML()} - ${f2.toHTML()} = ${diff.toHTML()}</div>
+              <div>2. Multiplication : ${diff.toHTML()} × ${f3.toHTML()}</div>
+            </div>
+            <p class="text-amber-400 font-bold">Résultat irréductible : ${res.toHTML()}</p>
+          `
+        };
+      }
+    }
+
+    const gameState = {
+      unlockedBeltIndex: 0,
+      activeLevel: 1,
+      currentWave: 0,
+      score: 0,
+      currentProblem: null,
+      activeInputTarget: 'num', // 'num' or 'den'
+      animFrameId: null,
+      ninjaState: 'idle', // 'idle', 'attack', 'hit'
+      guardianState: 'idle'
+    };
+
+    // Load saved progression
+    try {
+      const saved = localStorage.getItem('ninja_fractions_belt');
+      if (saved !== null) {
+        gameState.unlockedBeltIndex = Math.min(BELTS.length - 1, Math.max(0, parseInt(saved, 10)));
+      }
+    } catch(e) {}
+
+    /* Canvas Animation Engine */
+    let canvas, ctx;
+    let animTime = 0;
+
+    function initBattleCanvas() {
+      canvas = document.getElementById('battleCanvas');
+      if (!canvas) return;
+      ctx = canvas.getContext('2d');
+      startBattleAnimationLoop();
+    }
+
+    function startBattleAnimationLoop() {
+      if (gameState.animFrameId) cancelAnimationFrame(gameState.animFrameId);
+
+      function loop() {
+        animTime += 0.05;
+        renderBattleScene();
+        gameState.animFrameId = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function renderBattleScene() {
+      if (!ctx || !canvas) return;
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Background Dojo Arena
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(0.7, '#1e1b4b');
+      grad.addColorStop(1, '#090d16');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Floor tatami line
+      ctx.fillStyle = '#312e81';
+      ctx.fillRect(0, h - 35, w, 35);
+      ctx.strokeStyle = '#4338ca';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, h - 35);
+      ctx.lineTo(w, h - 35);
+      ctx.stroke();
+
+      // Atmospheric lanterns / torii gate silhouette
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
+      ctx.fillRect(w * 0.15, 20, 20, 100);
+      ctx.fillRect(w * 0.82, 20, 20, 100);
+
+      // Draw Player Ninja (Left)
+      const ninjaBob = Math.sin(animTime * 3) * 4;
+      let ninjaX = w * 0.22;
+      let ninjaY = h - 45 + ninjaBob;
+
+      if (gameState.ninjaState === 'attack') {
+        ninjaX += 45;
+      }
+
+      ctx.save();
+      ctx.translate(ninjaX, ninjaY);
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 22, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Body (Gi suit)
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0, -28, 16, 0, Math.PI * 2); // head
+      ctx.fill();
+      ctx.fillRect(-14, -20, 28, 26); // torso
+
+      // Belt indicator on ninja
+      const curBelt = BELTS[gameState.unlockedBeltIndex];
+      ctx.fillStyle = curBelt.color;
+      ctx.fillRect(-15, -4, 30, 6);
+      ctx.strokeStyle = '#000';
+      ctx.strokeRect(-15, -4, 30, 6);
+
+      // Headband tails animated
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-14, -32, 28, 5);
+      const tailWave = Math.sin(animTime * 4) * 6;
+      ctx.beginPath();
+      ctx.moveTo(-12, -30);
+      ctx.lineTo(-26, -34 + tailWave);
+      ctx.lineTo(-28, -26 + tailWave);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ninja Eyes
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-6, -28, 4, 3);
+      ctx.fillRect(4, -28, 4, 3);
+
+      // Katana
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      if (gameState.ninjaState === 'attack') {
+        ctx.moveTo(12, -15);
+        ctx.lineTo(38, -35);
+      } else {
+        ctx.moveTo(8, -10);
+        ctx.lineTo(24, -25);
+      }
+      ctx.stroke();
+
+      ctx.restore();
+
+      // Draw Guardian Master (Right)
+      const curLvlCfg = LEVELS.find(l => l.level === gameState.activeLevel);
+      const guardBob = Math.cos(animTime * 3) * 4;
+      let guardX = w * 0.78;
+      let guardY = h - 45 + guardBob;
+
+      if (gameState.guardianState === 'hit') {
+        guardX += 12;
+      }
+
+      ctx.save();
+      ctx.translate(guardX, guardY);
+
+      // Guardian Shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 26, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Guardian body & aura
+      ctx.fillStyle = curLvlCfg.guardianColor;
+      ctx.beginPath();
+      ctx.arc(0, -32, 18, 0, Math.PI * 2); // Master head
+      ctx.fill();
+
+      // Master Robe
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-18, -24, 36, 30);
+      ctx.fillStyle = curLvlCfg.guardianColor;
+      ctx.fillRect(-18, -2, 36, 5); // obi belt
+
+      // Draw Master Face Emoji / Avatar
+      ctx.font = '24px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(curLvlCfg.avatar, 0, -25);
+
+      // Energy orb / ki particle around guardian
+      ctx.fillStyle = curLvlCfg.guardianColor;
+      ctx.globalAlpha = 0.4 + Math.sin(animTime * 5) * 0.2;
+      ctx.beginPath();
+      ctx.arc(0, -25, 34, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1.0;
+
+      ctx.restore();
+    }
+
+    function updateHeaderBelt() {
+      const belt = BELTS[gameState.unlockedBeltIndex];
+      const dot = document.getElementById('playerBeltDot');
+      const lbl = document.getElementById('playerBeltLabel');
+      dot.style.backgroundColor = belt.color;
+      dot.style.borderColor = belt.border;
+      lbl.textContent = belt.name.replace('Ceinture ', '');
+    }
+
+    function renderMapLevels() {
+      const grid = document.getElementById('levelsGrid');
+      grid.innerHTML = '';
+
+      LEVELS.forEach(lvl => {
+        const isUnlocked = lvl.level <= (gameState.unlockedBeltIndex + 1);
+        const isCompleted = gameState.unlockedBeltIndex >= lvl.targetBelt;
+        const targetBeltObj = BELTS[lvl.targetBelt];
+
+        const card = document.createElement('div');
+        card.className = `rounded-3xl p-5 border-2 transition-all flex flex-col justify-between ${
+          isUnlocked 
+            ? 'bg-slate-900 border-slate-700 hover:border-amber-400 hover:shadow-xl' 
+            : 'bg-slate-950 border-slate-900 opacity-60'
+        }`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-[10px] font-pixel px-2.5 py-1 rounded uppercase tracking-wider text-slate-950 font-bold" style="background-color: ${lvl.guardianColor}">
+                Niveau ${lvl.level}
+              </span>
+              <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950 border border-slate-800 text-xs">
+                <span class="w-3 h-3 rounded-full inline-block border" style="background-color: ${targetBeltObj.color}; border-color: ${targetBeltObj.border}"></span>
+                <span class="text-slate-300 font-bold">${targetBeltObj.name}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 mb-1">
+              <span class="text-2xl">${lvl.avatar}</span>
+              <h3 class="text-lg font-bold text-white">${lvl.guardianName}</h3>
+            </div>
+            <p class="text-xs text-amber-400 font-semibold mb-2">${lvl.title}</p>
+            <p class="text-xs text-slate-400 leading-relaxed mb-4">${lvl.desc}</p>
+          </div>
+
+          <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+            <div class="text-xs">
+              ${isCompleted 
+                ? '<span class="text-emerald-400 font-bold">✓ Ceinture Acquise</span>' 
+                : '<span class="text-slate-500 font-pixel text-[10px]">Objectif: 8/10</span>'
+              }
+            </div>
+
+            ${isUnlocked ? `
+              <button onclick="startLevelCombat(${lvl.level})" class="px-4 py-2 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-pixel text-[10px] font-bold rounded-xl shadow-lg transition active:scale-95 flex items-center gap-1.5">
+                ${isCompleted ? 'REJOUER' : 'DÉFIER'} ➔
+              </button>
+            ` : `
+              <div class="text-[10px] font-pixel text-slate-500 flex items-center gap-1">
+                🔒 Verrouillé
+              </div>
+            `}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function startLevelCombat(levelNumber) {
+      audio.init();
+      gameState.activeLevel = levelNumber;
+      gameState.currentWave = 0;
+      gameState.score = 0;
+
+      document.getElementById('viewMap').classList.add('hidden');
+      document.getElementById('viewOutcome').classList.add('hidden');
+      document.getElementById('viewArena').classList.remove('hidden');
+
+      const lvlCfg = LEVELS.find(l => l.level === levelNumber);
+      document.getElementById('arenaGuardianName').textContent = `${lvlCfg.guardianName}`;
+
+      initBattleCanvas();
+      loadNextWave();
+    }
+
+    function loadNextWave() {
+      // Hide feedback
+      document.getElementById('combatFeedback').classList.add('hidden');
+      document.getElementById('btnStrike').disabled = false;
+      document.getElementById('btnStrike').classList.remove('opacity-50', 'cursor-not-allowed');
+
+      // Update counters
+      const wave = gameState.currentWave + 1;
+      document.getElementById('roundCounter').textContent = `Vague ${wave} / 10`;
+      document.getElementById('arenaScore').textContent = gameState.score;
+
+      // Generate question
+      gameState.currentProblem = generateQuestion(gameState.activeLevel);
+      document.getElementById('arenaProblemBadge').textContent = gameState.currentProblem.topic.toUpperCase();
+      document.getElementById('arenaProblemEquation').innerHTML = gameState.currentProblem.htmlEquation;
+
+      // Reset Inputs
+      clearBothInputs();
+      setActiveInput('num');
+      eraseScratchpad();
+    }
+
+    /* Input & Virtual Numpad handlers */
+    function setActiveInput(target) {
+      gameState.activeInputTarget = target;
+      const numEl = document.getElementById('inputNumerator');
+      const denEl = document.getElementById('inputDenominator');
+
+      if (target === 'num') {
+        numEl.classList.add('border-amber-400');
+        numEl.classList.remove('border-slate-700');
+        denEl.classList.remove('border-amber-400');
+        denEl.classList.add('border-slate-700');
+      } else {
+        denEl.classList.add('border-amber-400');
+        denEl.classList.remove('border-slate-700');
+        numEl.classList.remove('border-amber-400');
+        numEl.classList.add('border-slate-700');
+      }
+    }
+
+    function padKey(char) {
+      audio.beep(600, 0.04, 'sine', 0.05);
+      const activeEl = gameState.activeInputTarget === 'num' 
+        ? document.getElementById('inputNumerator') 
+        : document.getElementById('inputDenominator');
+
+      if (char === '-') {
+        if (activeEl.value.startsWith('-')) {
+          activeEl.value = activeEl.value.substring(1);
+        } else {
+          activeEl.value = '-' + activeEl.value;
+        }
+        return;
+      }
+
+      if (activeEl.value.length < 5) {
+        activeEl.value += char;
+      }
+    }
+
+    function padBackspace() {
+      audio.beep(350, 0.04, 'sine', 0.05);
+      const activeEl = gameState.activeInputTarget === 'num' 
+        ? document.getElementById('inputNumerator') 
+        : document.getElementById('inputDenominator');
+      activeEl.value = activeEl.value.slice(0, -1);
+    }
+
+    function clearBothInputs() {
+      document.getElementById('inputNumerator').value = '';
+      document.getElementById('inputDenominator').value = '';
+    }
+
+    /* Keyboard listener for desktop gamers */
+    window.addEventListener('keydown', (e) => {
+      if (document.getElementById('viewArena').classList.contains('hidden')) return;
+
+      if (e.key >= '0' && e.key <= '9') {
+        padKey(e.key);
+      } else if (e.key === '-') {
+        padKey('-');
+      } else if (e.key === 'Backspace') {
+        padBackspace();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        setActiveInput(gameState.activeInputTarget === 'num' ? 'den' : 'num');
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        submitAttack(e);
+      }
+    });
+
+    function submitAttack(e) {
+      if (e && e.preventDefault) e.preventDefault();
+
+      const numStr = document.getElementById('inputNumerator').value.trim();
+      const denStr = document.getElementById('inputDenominator').value.trim();
+
+      if (!numStr || !denStr) {
+        showWarning("Remplis le numérateur ET le dénominateur !");
+        return;
+      }
+
+      const num = parseInt(numStr, 10);
+      const den = parseInt(denStr, 10);
+
+      if (isNaN(num) || isNaN(den)) return;
+      if (den === 0) {
+        showWarning("Le dénominateur ne peut jamais être 0 !");
+        return;
+      }
+
+      // Lock strike button
+      const btn = document.getElementById('btnStrike');
+      btn.disabled = true;
+      btn.classList.add('opacity-50', 'cursor-not-allowed');
+
+      const playerFrac = new Frac(num, den);
+      const expectedFrac = gameState.currentProblem.expected;
+
+      const isMathEqual = playerFrac.equals(expectedFrac);
+      const isIrreducible = playerFrac.isIrreducible() && (playerFrac.d === expectedFrac.d) && (playerFrac.n === expectedFrac.n);
+
+      let isSuccess = false;
+      let title = "";
+      let icon = "";
+      let borderStyle = "";
+
+      if (isMathEqual && isIrreducible) {
+        isSuccess = true;
+        gameState.score++;
+        audio.slash();
+        triggerSlashAnimation();
+        setTimeout(() => audio.correct(), 150);
+
+        title = "Frappe Parfaite ! Coup Tranchant";
+        icon = "⚔️";
+        borderStyle = "border-emerald-500/80 bg-emerald-950/40 text-emerald-300";
+      } else if (isMathEqual && !isIrreducible) {
+        audio.hit();
+        audio.wrong();
+        triggerHitShake();
+        title = "Garde levée : Fraction NON simplifiée !";
+        icon = "⚠️";
+        borderStyle = "border-amber-500/80 bg-amber-950/40 text-amber-300";
+      } else {
+        audio.hit();
+        audio.wrong();
+        triggerHitShake();
+        title = "Coup manqué ! Riposte adverse";
+        icon = "❌";
+        borderStyle = "border-rose-500/80 bg-rose-950/40 text-rose-300";
+      }
+
+      // Update Arena Score Indicator
+      document.getElementById('arenaScore').textContent = gameState.score;
+
+      // Show Feedback box
+      const fbBox = document.getElementById('combatFeedback');
+      fbBox.className = `bg-slate-900 border rounded-2xl p-4 text-left transition-all shadow-2xl ${borderStyle}`;
+      document.getElementById('feedbackIcon').textContent = icon;
+      document.getElementById('feedbackTitle').textContent = title;
+
+      const detailsEl = document.getElementById('feedbackDetails');
+      detailsEl.innerHTML = `
+        <div class="flex items-center gap-2 mb-1.5 font-bold">
+          <span>Ta frappe : ${playerFrac.toHTML()}</span>
+          <span class="text-slate-500">•</span>
+          <span>Frappe attendue (irréductible) : <strong class="text-amber-400">${expectedFrac.toHTML()}</strong></span>
+        </div>
+        <div class="pt-2 border-t border-slate-800">
+          ${gameState.currentProblem.explanation}
+        </div>
+      `;
+      fbBox.classList.remove('hidden');
+    }
+
+    function triggerSlashAnimation() {
+      const slash = document.getElementById('slashLayer');
+      slash.classList.remove('hidden');
+      gameState.ninjaState = 'attack';
+      gameState.guardianState = 'hit';
+
+      setTimeout(() => {
+        slash.classList.add('hidden');
+        gameState.ninjaState = 'idle';
+        gameState.guardianState = 'idle';
+      }, 400);
+    }
+
+    function triggerHitShake() {
+      const arena = document.getElementById('viewArena');
+      arena.classList.add('screen-shake');
+      setTimeout(() => arena.classList.remove('screen-shake'), 400);
+    }
+
+    function advanceNextWave() {
+      gameState.currentWave++;
+      if (gameState.currentWave < 10) {
+        loadNextWave();
+      } else {
+        completeMatch();
+      }
+    }
+
+    function completeMatch() {
+      document.getElementById('viewArena').classList.add('hidden');
+      document.getElementById('viewOutcome').classList.remove('hidden');
+
+      const passed = gameState.score >= 8;
+      const curLvlCfg = LEVELS.find(l => l.level === gameState.activeLevel);
+      const targetBelt = BELTS[curLvlCfg.targetBelt];
+
+      document.getElementById('outcomeScoreVal').textContent = gameState.score;
+      const titleEl = document.getElementById('outcomeTitle');
+      const subEl = document.getElementById('outcomeSubtitle');
+      const cardEl = document.getElementById('outcomeBeltCard');
+      const emblemEl = document.getElementById('outcomeEmblem');
+      const btnAdv = document.getElementById('btnAdvanceLevel');
+
+      if (passed) {
+        audio.victory();
+        confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } });
+
+        titleEl.textContent = "Victoire Éclatante !";
+        titleEl.className = "text-2xl sm:text-3xl font-bold text-emerald-400 mb-1";
+        subEl.textContent = `Tu as vaincu ${curLvlCfg.guardianName} avec au moins 8 frappes victorieuses !`;
+
+        emblemEl.className = "w-20 h-20 mx-auto mb-4 rounded-3xl flex items-center justify-center text-4xl shadow-lg bg-emerald-950 border border-emerald-500 text-emerald-400";
+        emblemEl.textContent = targetBelt.icon;
+
+        // Unlock Belt
+        if (curLvlCfg.targetBelt > gameState.unlockedBeltIndex) {
+          gameState.unlockedBeltIndex = curLvlCfg.targetBelt;
+          try {
+            localStorage.setItem('ninja_fractions_belt', gameState.unlockedBeltIndex.toString());
+          } catch(e) {}
+          updateHeaderBelt();
+        }
+
+        cardEl.className = "border border-emerald-500/50 bg-emerald-950/30 rounded-2xl p-4 mb-6 text-left flex items-center gap-3.5";
+        cardEl.innerHTML = `
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow border" style="background-color: ${targetBelt.color}; border-color: ${targetBelt.border}">
+            ${targetBelt.icon}
+          </div>
+          <div>
+            <div class="text-[10px] font-pixel text-emerald-400 uppercase tracking-wider">Ceinture Validée</div>
+            <h4 class="font-bold text-base text-white">${targetBelt.name}</h4>
+            <p class="text-xs text-emerald-300">Tu maîtrises ce niveau ! Le dojo supérieur t'est désormais ouvert.</p>
+          </div>
+        `;
+
+        if (gameState.activeLevel < 4) {
+          btnAdv.classList.remove('hidden');
+        } else {
+          btnAdv.classList.add('hidden');
+        }
+      } else {
+        audio.wrong();
+        titleEl.textContent = "La Voie de la Persévérance";
+        titleEl.className = "text-2xl sm:text-3xl font-bold text-amber-400 mb-1";
+        subEl.textContent = "Il te faut au moins 8 frappes irréductibles pour triompher.";
+
+        emblemEl.className = "w-20 h-20 mx-auto mb-4 rounded-3xl flex items-center justify-center text-4xl shadow-lg bg-amber-950 border border-amber-600 text-amber-400";
+        emblemEl.textContent = "🥋";
+
+        cardEl.className = "border border-amber-500/40 bg-amber-950/30 rounded-2xl p-4 mb-6 text-left flex items-center gap-3.5";
+        cardEl.innerHTML = `
+          <div class="w-12 h-12 rounded-2xl bg-amber-900/60 flex items-center justify-center text-2xl">
+            💪
+          </div>
+          <div>
+            <h4 class="font-bold text-base text-amber-200">Entraîne-toi encore</h4>
+            <p class="text-xs text-amber-300/80">Score : ${gameState.score}/10. Révise les simplifications et retente ta chance face à <strong>${curLvlCfg.guardianName}</strong> !</p>
+          </div>
+        `;
+        btnAdv.classList.add('hidden');
+      }
+
+      renderMapLevels();
+    }
+
+    function returnToMap() {
+      document.getElementById('viewArena').classList.add('hidden');
+      document.getElementById('viewOutcome').classList.add('hidden');
+      document.getElementById('viewMap').classList.remove('hidden');
+      renderMapLevels();
+    }
+
+    function retryCurrentLevel() {
+      startLevelCombat(gameState.activeLevel);
+    }
+
+    function advanceToNextLevel() {
+      if (gameState.activeLevel < 4) {
+        startLevelCombat(gameState.activeLevel + 1);
+      } else {
+        returnToMap();
+      }
+    }
+
+    function quitToMenu() {
+      returnToMap();
+    }
+
+    function openRulesModal() {
+      document.getElementById('rulesModal').classList.remove('hidden');
+    }
+    function closeRulesModal() {
+      document.getElementById('rulesModal').classList.add('hidden');
+    }
+
+    function showWarning(msg) {
+      const w = document.createElement('div');
+      w.className = "fixed bottom-6 left-1/2 -translate-x-1/2 bg-amber-500 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl shadow-2xl z-50 animate-bounce";
+      w.textContent = msg;
+      document.body.appendChild(w);
+      setTimeout(() => w.remove(), 2200);
+    }
+
+    /* Scratchpad Draw Logic */
+    let sCanvas, sCtx, sDrawing = false;
+
+    function initScratch() {
+      sCanvas = document.getElementById('scratchCanvas');
+      if (!sCanvas) return;
+      sCtx = sCanvas.getContext('2d');
+      function resize() {
+        const r = sCanvas.getBoundingClientRect();
+        sCanvas.width = r.width;
+        sCanvas.height = r.height;
+        sCtx.strokeStyle = '#f59e0b';
+        sCtx.lineWidth = 2.5;
+        sCtx.lineCap = 'round';
+      }
+      resize();
+
+      function getPos(e) {
+        const r = sCanvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: cx - r.left, y: cy - r.top };
+      }
+      function down(e) {
+        sDrawing = true;
+        sCtx.beginPath();
+        const p = getPos(e);
+        sCtx.moveTo(p.x, p.y);
+      }
+      function move(e) {
+        if (!sDrawing) return;
+        const p = getPos(e);
+        sCtx.lineTo(p.x, p.y);
+        sCtx.stroke();
+      }
+      function up() { sDrawing = false; }
+
+      sCanvas.addEventListener('mousedown', down);
+      sCanvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', up);
+      sCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); down(e); }, { passive: false });
+      sCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); move(e); }, { passive: false });
+      sCanvas.addEventListener('touchend', up);
+    }
+
+    function toggleScratchpad() {
+      const container = document.getElementById('scratchContainer');
+      const txt = document.getElementById('scratchToggleText');
+      if (container.classList.contains('hidden')) {
+        container.classList.remove('hidden');
+        txt.textContent = "Masquer le brouillon";
+        setTimeout(initScratch, 50);
+      } else {
+        container.classList.add('hidden');
+        txt.textContent = "Brouillon de calcul";
+      }
+    }
+
+    function eraseScratchpad() {
+      if (sCanvas && sCtx) {
+        sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
+      }
+    }
+
+    /* Sound Button */
+    document.getElementById('btnSound').addEventListener('click', function() {
+      audio.muted = !audio.muted;
+      this.textContent = audio.muted ? '🔇' : '🔊';
+    });
+
+    /* App Bootstrap */
+    window.addEventListener('load', () => {
+      updateHeaderBelt();
+      renderMapLevels();
+    });
+  </script>
+</body>
+</html>
